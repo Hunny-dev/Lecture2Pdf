@@ -42,7 +42,7 @@ def health() -> dict:
 
 
 @app.post("/api/generate")
-async def generate_pdf(
+def generate_pdf(
     url: str = Form(default=""),
     provider: str = Form(default="no-ai"),
     ai_model: str = Form(default=""),
@@ -80,7 +80,7 @@ async def generate_pdf(
             if video_file is not None and video_file.filename:
                 safe_name = Path(video_file.filename).name
                 local_path = tmp_path / safe_name
-                local_path.write_bytes(await video_file.read())
+                local_path.write_bytes(video_file.file.read())
 
             result = run_pipeline(
                 url=clean_url or None,

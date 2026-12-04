@@ -1,3 +1,12 @@
+---
+title: Lecture2PDF
+emoji: 📘
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+---
+
 # Automated Lecture-to-PDF Tool
 
 A complete Python application (Web UI + CLI) that converts a YouTube lecture URL or local video into structured, print-ready PDF lecture notes with LaTeX equations and deduplicated visual keyframes.
