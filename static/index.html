@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture2PDF — Automated YouTube Lecture to Structured PDF</title>
+  <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.11/dist/lenis.css" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    document.documentElement.classList.add("js");
+  </script>
+  <style>
+    :root {
+      --ground: #05070c;
+      --surface: #0d111a;
+      --surface-elevated: #121824;
+      --inset: rgba(255, 255, 255, 0.08);
+      --text: #f2f4f8;
+      --muted: #919bb0;
+      --accent: #3b82f6;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    html,
+    body {
+      background-color: var(--ground);
+      color: var(--text);
+      font-family: var(--font-sans);
+      letter-spacing: -0.01em;
+      line-height: 1.55;
+      margin: 0;
+      overflow-x: clip;
+    }
+
+    .font-serif-word {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .font-mono-label {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    #scroll-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      background-color: var(--accent);
+      z-index: 60;
+    }
+
+    .site-nav {
+      background: rgba(5, 7, 12, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--inset);
+    }
+
+    .pill {
+      border-radius: 999px;
+      transition: background-color 200ms ease, border-color 200ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .house-card {
+      background: var(--surface);
+      border: 1px solid var(--inset);
+      border-radius: 28px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .tech-chip {
+      border-radius: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .stage {
+      position: relative;
+      height: 360svh;
+    }
+
+    .stage__pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    html.js .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1), transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.js .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .leg-card {
+      border: 1px solid var(--inset);
+      border-radius: 20px;
+      background: rgba(13, 17, 26, 0.75);
+      opacity: 0.45;
+      transition: opacity 280ms cubic-bezier(0.2, 0.7, 0.1, 1), border-color 280ms cubic-bezier(0.2, 0.7, 0.1, 1);
+    }
+
+    .leg-card.is-active {
+      opacity: 1;
+      border-color: var(--accent);
+    }
+
+    .leg-card.is-done {
+      opacity: 0.85;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html.js .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .pill,
+      .leg-card {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="scroll-bar" aria-hidden="true"></div>
+
+  <header class="site-nav fixed top-0 inset-x-0 z-50">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#hero" class="flex items-center gap-2.5 text-white font-semibold tracking-tight">
+        <span class="w-2 h-2 rounded-full bg-blue-500" aria-hidden="true"></span>
+        <span>Lecture2PDF</span>
+      </a>
+      <nav class="hidden sm:flex items-center gap-7 text-sm text-slate-300">
+        <a href="#converter" class="hover:text-white transition-colors">Convert</a>
+        <a href="#pipeline" class="hover:text-white transition-colors">Pipeline</a>
+        <a href="#modes" class="hover:text-white transition-colors">Modes</a>
+      </nav>
+      <a href="#converter" class="pill px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium whitespace-nowrap">
+        Convert Lecture
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section id="hero" class="min-h-[92svh] flex items-center pt-24 pb-16 px-5 sm:px-8">
+    <div class="max-w-6xl mx-auto w-full grid lg:grid-cols-12 gap-12 items-end">
+      <div class="lg:col-span-8 space-y-6">
+        <p class="font-mono-label text-xs text-blue-400">
+          Python &middot; Whisper &middot; OpenCV &middot; Playwright
+        </p>
+        <h1 class="text-5xl sm:text-7xl lg:text-[5.5rem] font-bold tracking-[-0.03em] leading-[0.95] text-white">
+          Every lecture,
+          <br />
+          distilled into <span class="font-serif-word text-blue-400 font-normal">notes</span>.
+        </h1>
+        <p class="text-base sm:text-lg text-slate-300 max-w-xl">
+          One URL in. Lecture2PDF separates spoken audio and sharp whiteboard frames, optionally synthesizes LaTeX derivations, and exports a print-ready A4 PDF.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="#converter" class="pill px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium">
+            Convert a Lecture
+          </a>
+          <a href="#pipeline" class="pill px-6 py-3 border border-white/15 hover:border-white/30 text-slate-200 text-sm font-medium">
+            Watch the pipeline draw
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4">
+        <div class="house-card p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <span class="font-mono-label text-[11px] text-slate-400">Pipeline Spec</span>
+            <span class="tech-chip px-2 py-0.5 text-[11px] bg-blue-500/15 text-blue-300">4 Stages</span>
+          </div>
+          <dl class="space-y-3 text-sm">
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Audio Engine</dt>
+              <dd class="font-mono text-xs text-slate-200">yt-dlp + Whisper</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Frame Filter</dt>
+              <dd class="font-mono text-xs text-slate-200">FFmpeg + OpenCV</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Synthesis</dt>
+              <dd class="font-mono text-xs text-slate-200">Gemini / Ollama / No-AI</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Output Format</dt>
+              <dd class="font-mono text-xs text-slate-200">A4 PDF + KaTeX</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Working Converter UI -->
+  <section id="converter" class="py-20 px-5 sm:px-8 border-t border-white/10">
+    <div class="max-w-4xl mx-auto space-y-8">
+      <div class="reveal space-y-2">
+        <p class="font-mono-label text-xs text-blue-400">Lecture Converter</p>
+        <h2 class="text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-white">Generate your PDF</h2>
+        <p class="text-sm text-slate-300">Paste a YouTube lecture URL or upload a local video. Your API key is used only for this request and is never stored.</p>
+      </div>
+
+      <form id="convert-form" class="reveal house-card p-6 sm:p-8 space-y-5">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="yt-url" class="block text-xs text-slate-300 mb-1.5">YouTube Lecture URL</label>
+            <input id="yt-url" name="url" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full rounded-xl bg-[#05070c] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="video-file" class="block text-xs text-slate-300 mb-1.5">Or Upload Video (.mp4 / .mkv)</label>
+            <input id="video-file" name="video_file" type="file" accept=".mp4,.mkv,.mov" class="w-full rounded-xl bg-[#05070c] border border-white/15 px-3 py-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-blue-600/20 file:text-blue-300" />
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div>
+            <label for="ai-mode" class="block text-xs text-slate-300 mb-1.5">AI Mode</label>
+            <select id="ai-mode" name="provider" class="w-full rounded-xl bg-[#05070c] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option value="no-ai">No AI (Free — No Key Needed)</option>
+              <option value="gemini">Google Gemini (API Key)</option>
+              <option value="openai">OpenAI (API Key)</option>
+              <option value="ollama">Local Ollama (No Key)</option>
+            </select>
+          </div>
+          <div>
+            <label for="whisper-model" class="block text-xs text-slate-300 mb-1.5">Whisper Model</label>
+            <select id="whisper-model" name="whisper_model" class="w-full rounded-xl bg-[#05070c] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option value="tiny">tiny (fastest)</option>
+              <option value="base" selected>base (balanced)</option>
+              <option value="small">small (higher accuracy)</option>
+            </select>
+          </div>
+          <div>
+            <label for="max-frames" class="block text-xs text-slate-300 mb-1.5">Max Keyframes: <span id="frames-val" class="tabular text-white">20</span></label>
+            <input id="max-frames" name="max_frames" type="range" min="6" max="36" value="20" class="w-full mt-2 accent-blue-500" />
+          </div>
+        </div>
+
+        <div id="api-key-row" class="hidden grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="api-key" class="block text-xs text-slate-300 mb-1.5">API Key (Session Only)</label>
+            <input id="api-key" name="api_key" type="password" placeholder="AIzaSy... or sk-..." class="w-full rounded-xl bg-[#05070c] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="ai-model" class="block text-xs text-slate-300 mb-1.5">Model Name</label>
+            <input id="ai-model" name="ai_model" type="text" value="gemini-4-hydrogen" class="w-full rounded-xl bg-[#05070c] border border-white/15 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <p id="status-msg" class="text-xs text-slate-400">Ready. Processing takes 1&ndash;4 minutes depending on lecture length.</p>
+          <button id="submit-btn" type="submit" class="pill px-6 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-medium">
+            Generate Lecture PDF
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Core Scroll Moment: Pinned Self-Drawing Pipeline Stage -->
+  <section id="pipeline" class="stage border-t border-white/10" aria-labelledby="pipeline-title">
+    <div class="stage__pin px-5 sm:px-8">
+      <div class="max-w-6xl mx-auto w-full grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-5 space-y-5">
+          <div class="space-y-2">
+            <p class="font-mono-label text-xs text-blue-400" aria-live="off">
+              Progress <span id="pipe-pct" class="tabular text-white">0</span>% &middot; Leg <span id="pipe-leg" class="tabular text-white">1</span> / 4
+            </p>
+            <h2 id="pipeline-title" class="text-3xl sm:text-5xl font-bold tracking-[-0.02em] leading-none text-white">
+              Four legs,
+              <br />
+              one <span class="font-serif-word text-blue-400 font-normal">automated</span> line.
+            </h2>
+          </div>
+
+          <div class="space-y-2.5" aria-live="polite">
+            <div data-leg="0" class="leg-card is-active p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-white">1. YouTube URL / MP4</span>
+                <span class="tech-chip px-2 py-0.5 text-[11px] bg-white/5 text-slate-300">yt-dlp</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Validates http/https URL and fetches 720p video + MP3 audio.</p>
+            </div>
+            <div data-leg="1" class="leg-card p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-white">2. Audio &amp; Frame Extraction</span>
+                <span class="tech-chip px-2 py-0.5 text-[11px] bg-white/5 text-slate-300">Whisper + OpenCV</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Transcribes speech locally and keeps sharp, non-duplicate slides.</p>
+            </div>
+            <div data-leg="2" class="leg-card p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-white">3. AI / No-AI Processing</span>
+                <span class="tech-chip px-2 py-0.5 text-[11px] bg-white/5 text-slate-300">Gemini / No-AI</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Synthesizes theory and LaTeX math, or interleaves frames directly.</p>
+            </div>
+            <div data-leg="3" class="leg-card p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-white">4. Final A4 PDF</span>
+                <span class="tech-chip px-2 py-0.5 text-[11px] bg-white/5 text-slate-300">Playwright + KaTeX</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Sanitizes HTML, embeds keyframes as data URIs, exports A4 PDF.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <div class="house-card p-5 sm:p-7">
+            <svg viewBox="0 0 640 420" class="w-full h-auto" role="img" aria-label="Automated lecture-to-PDF pipeline diagram drawn by scroll.">
+              <g fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2" stroke-dasharray="4 6">
+                <path d="M 320 56 L 320 112" />
+                <path d="M 320 112 C 320 132, 170 120, 170 154" />
+                <path d="M 320 112 C 320 132, 470 120, 470 154" />
+                <path d="M 170 214 C 170 246, 320 236, 320 264" />
+                <path d="M 470 214 C 470 246, 320 236, 320 264" />
+                <path d="M 320 318 L 320 364" />
+              </g>
+              <g class="drawn-legs" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round">
+                <path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M 320 56 L 320 112" />
+                <path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M 320 112 C 320 132, 170 120, 170 154 L 170 214 C 170 246, 320 236, 320 264" />
+                <path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M 320 112 C 320 132, 470 120, 470 154 L 470 214 C 470 246, 320 236, 320 264" />
+                <path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" d="M 320 318 L 320 364" />
+              </g>
+              <g font-family="Inter, sans-serif" text-anchor="middle">
+                <rect x="200" y="16" width="240" height="40" rx="12" fill="#121824" stroke="rgba(255,255,255,0.16)" />
+                <text x="320" y="41" fill="#f2f4f8" font-size="13" font-weight="600">YouTube Lecture URL</text>
+                <rect x="55" y="154" width="230" height="60" rx="14" fill="#121824" stroke="rgba(255,255,255,0.16)" />
+                <text x="170" y="180" fill="#f2f4f8" font-size="13" font-weight="600">Audio Extraction</text>
+                <text x="170" y="200" fill="#919bb0" font-size="11">yt-dlp + Whisper</text>
+                <rect x="355" y="154" width="230" height="60" rx="14" fill="#121824" stroke="rgba(255,255,255,0.16)" />
+                <text x="470" y="180" fill="#f2f4f8" font-size="13" font-weight="600">Frame Extraction</text>
+                <text x="470" y="200" fill="#919bb0" font-size="11">OpenCV + FFmpeg</text>
+                <rect x="155" y="264" width="330" height="54" rx="14" fill="#121824" stroke="rgba(255,255,255,0.16)" />
+                <text x="320" y="288" fill="#f2f4f8" font-size="13" font-weight="600">AI / No-AI Processing</text>
+                <text x="320" y="306" fill="#919bb0" font-size="11">Transcript + Equations + Visuals</text>
+                <rect x="210" y="364" width="220" height="42" rx="12" fill="#121824" stroke="#3b82f6" />
+                <text x="320" y="390" fill="#f2f4f8" font-size="13" font-weight="600">Final A4 PDF</text>
+              </g>
+              <g id="route-rider" transform="translate(320 56)">
+                <circle r="11" fill="#3b82f6" opacity="0.28" />
+                <circle r="4.5" fill="#ffffff" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modes Section -->
+  <section id="modes" class="py-24 px-5 sm:px-8 border-t border-white/10">
+    <div class="max-w-6xl mx-auto space-y-12">
+      <div class="reveal max-w-2xl space-y-3">
+        <p class="font-mono-label text-xs text-blue-400">Execution Modes</p>
+        <h2 class="text-3xl sm:text-5xl font-bold tracking-[-0.02em] text-white">
+          Run with cloud AI, or <span class="font-serif-word text-blue-400 font-normal">zero</span> keys.
+        </h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <article class="reveal house-card p-7 space-y-3">
+          <span class="tech-chip inline-block px-2.5 py-1 text-[11px] bg-blue-500/15 text-blue-300">No API Key</span>
+          <h3 class="text-xl font-semibold text-white">No-AI Mode</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Transcribes speech locally with Whisper, extracts sharp keyframes with OpenCV, and interleaves them chronologically into a clean A4 PDF.
+          </p>
+        </article>
+        <article class="reveal house-card p-7 space-y-3">
+          <span class="tech-chip inline-block px-2.5 py-1 text-[11px] bg-white/10 text-slate-200">Multimodal Cloud</span>
+          <h3 class="text-xl font-semibold text-white">Gemini / OpenAI</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Synthesizes structured theory, step-by-step LaTeX equations, and embedded diagrams using <span class="font-mono text-xs text-white">gemini-4-hydrogen</span> or <span class="font-mono text-xs text-white">gpt-4o</span>.
+          </p>
+        </article>
+        <article class="reveal house-card p-7 space-y-3">
+          <span class="tech-chip inline-block px-2.5 py-1 text-[11px] bg-white/10 text-slate-200">Offline Local</span>
+          <h3 class="text-xl font-semibold text-white">Local Ollama</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Sends transcript and keyframes to your local Ollama server (<span class="font-mono text-xs text-white">gemma3</span>) for full AI notes without cloud keys.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-white/10 py-10 text-center text-xs text-slate-500">
+    Lecture2PDF &mdash; Automated YouTube Lecture-to-PDF Tool
+  </footer>
+
+  <script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js"></script>
+  <script>
+    const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+    const range = (v, a, b) => clamp((v - a) / (b - a));
+    const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lenis = !reduced && window.Lenis
+      ? new window.Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 })
+      : null;
+
+    document.querySelectorAll('a[href^="#"]').forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const target = document.querySelector(link.getAttribute("href"));
+        if (!target) return;
+        e.preventDefault();
+        if (lenis) lenis.scrollTo(target, { duration: 1.4 });
+        else target.scrollIntoView();
+      });
+    });
+
+    const scrollBar = document.getElementById("scroll-bar");
+    const stage = document.getElementById("pipeline");
+    const legs = [...stage.querySelectorAll(".drawn-legs path")];
+    const legCards = [...stage.querySelectorAll(".leg-card")];
+    const rider = document.getElementById("route-rider");
+    const pctEl = document.getElementById("pipe-pct");
+    const legEl = document.getElementById("pipe-leg");
+    let currentLeg = -1;
+    let lastProgress = -1;
+
+    function renderPipeline(p) {
+      const u = range(p, 0.06, 0.92) * legs.length;
+      const active = clamp(Math.floor(u), 0, legs.length - 1);
+      legs.forEach((path, i) => {
+        const k = easeOutCubic(clamp(u - i));
+        path.style.strokeDashoffset = String(1 - k);
+        if (i === active) {
+          const pt = path.getPointAtLength(path.getTotalLength() * k);
+          rider.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+        }
+      });
+      pctEl.textContent = String(Math.round(range(p, 0.06, 0.92) * 100));
+      if (active !== currentLeg) {
+        currentLeg = active;
+        legEl.textContent = String(active + 1);
+        legCards.forEach((card, idx) => {
+          card.classList.toggle("is-active", idx === active);
+          card.classList.toggle("is-done", idx < active);
+        });
+      }
+    }
+
+    function frame(time) {
+      if (lenis) lenis.raf(time);
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollBar.style.transform = `scaleX(${clamp(window.scrollY / maxScroll)})`;
+      const rect = stage.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (rect.bottom >= 0 && rect.top <= vh) {
+        const p = clamp(-rect.top / Math.max(1, rect.height - vh));
+        if (Math.abs(p - lastProgress) >= 0.00005) {
+          lastProgress = p;
+          renderPipeline(p);
+        }
+      }
+      window.requestAnimationFrame(frame);
+    }
+
+    renderPipeline(0);
+    window.requestAnimationFrame(frame);
+
+    const revealObs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add("is-visible");
+        });
+      },
+      { threshold: 0.12 }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => revealObs.observe(el));
+
+    // Form logic wired to FastAPI /api/generate
+    const aiModeEl = document.getElementById("ai-mode");
+    const apiKeyRow = document.getElementById("api-key-row");
+    const aiModelEl = document.getElementById("ai-model");
+    const maxFramesEl = document.getElementById("max-frames");
+    const framesValEl = document.getElementById("frames-val");
+    const statusMsg = document.getElementById("status-msg");
+    const submitBtn = document.getElementById("submit-btn");
+    const formEl = document.getElementById("convert-form");
+
+    maxFramesEl.addEventListener("input", () => {
+      framesValEl.textContent = maxFramesEl.value;
+    });
+
+    aiModeEl.addEventListener("change", () => {
+      const mode = aiModeEl.value;
+      const needsKey = mode === "gemini" || mode === "openai";
+      apiKeyRow.classList.toggle("hidden", !needsKey);
+      if (mode === "gemini") aiModelEl.value = "gemini-4-hydrogen";
+      else if (mode === "openai") aiModelEl.value = "gpt-4o";
+    });
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(formEl);
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Processing...";
+      statusMsg.textContent = "Downloading, transcribing, extracting keyframes, and rendering PDF...";
+      statusMsg.className = "text-xs text-blue-300";
+
+      try {
+        const resp = await fetch("/api/generate", { method: "POST", body: fd });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({ detail: "Server error" }));
+          throw new Error(err.detail || `HTTP ${resp.status}`);
+        }
+        const blob = await resp.blob();
+        const disposition = resp.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename="([^"]+)"/);
+        const filename = match ? match[1] : "lecture_notes.pdf";
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        statusMsg.textContent = `Downloaded ${filename}`;
+        statusMsg.className = "text-xs text-emerald-400";
+      } catch (err) {
+        statusMsg.textContent = `Error: ${err.message}`;
+        statusMsg.className = "text-xs text-rose-400";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Generate Lecture PDF";
+      }
+    });
+  </script>
+</body>
+</html>
